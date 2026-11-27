@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>양자 터널링 시뮬레이터</title>
+<style>
+:root{--bg:#fff;--fg:#1b2430;--mut:#5c6b78;--card:#eaf3f6;--ac:#0b6e8a;--ac2:#e8590c;--line:#cfd8dd;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a21;--fg:#e8eef2;--mut:#9fb0bc;--card:#1a2a34;--ac:#4cc3e0;--ac2:#ff9a5c;--line:#2d414d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a21;--fg:#e8eef2;--mut:#9fb0bc;--card:#1a2a34;--ac:#4cc3e0;--ac2:#ff9a5c;--line:#2d414d;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.45rem;margin:0 0 4px}h2{font-size:1.05rem;margin:26px 0 8px;color:var(--ac)}
+p.sub{margin:0 0 16px;color:var(--mut);font-size:.95rem}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0}
+label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.big{font-size:1.9rem;font-weight:700;color:var(--ac2)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1 1 200px}
+svg{width:100%;height:auto;display:block}
+.mut{color:var(--mut);font-size:.88rem}
+ol.src{padding-left:20px;font-size:.85rem;color:var(--mut)}ol.src li{margin-bottom:6px;word-break:break-all}
+code{background:var(--card);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+<h1>⚛️ 양자 터널링 시뮬레이터</h1>
+<p class="sub">게이트 산화막(장벽)의 두께와 높이를 바꾸면 전자가 장벽을 통과할 확률이 어떻게 달라지는지 확인해 보세요.</p>
+
+<div class="card">
+<label for="d"><span>장벽 두께 d</span><span id="dv"></span></label>
+<input id="d" type="range" min="0.3" max="5" step="0.1" value="1.5">
+<label for="h" style="margin-top:12px"><span>장벽 높이 − 전자 에너지 (V₀−E)</span><span id="hv"></span></label>
+<input id="h" type="range" min="1" max="4" step="0.1" value="3.1">
+<p class="mut" style="margin:8px 0 0">전자 에너지 E = 1 eV로 고정. 기본값 3.1 eV는 Si와 SiO₂ 사이 전도띠 간격 값입니다.</p>
+</div>
+
+<div class="row">
+<div class="card"><div class="mut">투과 확률 T</div><div class="big" id="T"></div></div>
+<div class="card"><div class="mut">두께를 1 nm 줄이면 T는</div><div class="big" id="ratio"></div></div>
+</div>
+
+<svg id="plot" viewBox="0 0 640 340" role="img" aria-label="두께에 따른 투과 확률 그래프"></svg>
+
+<h2>사용한 식</h2>
+<p><code>T = [1 + V₀² sinh²(κd) / 4E(V₀−E)]⁻¹</code>,&nbsp; <code>κ = √(2m(V₀−E)) / ħ</code></p>
+<p class="mut">직사각형 장벽 모델이며 전자 질량은 진공 값을 사용했습니다. 실제 산화막의 유효질량과 장벽 모양 변화는 반영하지 않아, 절대값보다 경향을 보는 용도입니다.</p>
+
+<h2>출처</h2>
+<ol class="src">
+<li>투과 확률 식: 양자역학 교재의 직사각형 퍼텐셜 장벽 터널링 표준식 (사용한 교재명은 보고서 작성자가 확인해 기입)</li>
+<li>Si/SiO₂ 전도띠 간격 3.1 eV, 약 3.5 nm(35 Å) 이하에서 직접 터널링 전류 급증: Stanford EE311, Gate Dielectric 강의자료 https://web.stanford.edu/class/ee311/NOTES/Gate_Dielectric_Slides_Part1.pdf</li>
+<li>SiO₂/Si 전도띠 간격 3.1 eV: Hindawi 게재 논문 https://dx.doi.org/10.1155/2008/286546 (제목·저자는 링크에서 확인해 기입. 다른 문헌은 3.3~3.5 eV로 보고하여 값에 범위가 있음)</li>
+<li>물리 상수 m = 9.109×10⁻³¹ kg, ħ = 1.0546×10⁻³⁴ J·s, 1 eV = 1.602×10⁻¹⁹ J: 일반적으로 알려진 값</li>
+<li>계산 도구: 브라우저 JavaScript(이 페이지), 별도 파이썬(NumPy, Matplotlib) 노트북으로 같은 식을 검증</li>
+</ol>
+</main>
+<script>
+const me=9.109e-31,hb=1.0546e-34,eV=1.602e-19,E=1;
+function T(d,dv){const V0=E+dv,k=Math.sqrt(2*me*dv*eV)/hb,x=k*d*1e-9;
+return 1/(1+V0*V0*Math.sinh(x)**2/(4*E*dv));}
+function sci(t){const e=Math.floor(Math.log10(t));return (t/10**e).toFixed(1)+" × 10"+String(e).replace("-","⁻").replace(/\d/g,c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);}
+const d=document.getElementById("d"),h=document.getElementById("h"),svg=document.getElementById("plot");
+function draw(){
+const dd=+d.value,dv=+h.value;
+document.getElementById("dv").textContent=dd.toFixed(1)+" nm";
+document.getElementById("hv").textContent=dv.toFixed(1)+" eV";
+const t=T(dd,dv);document.getElementById("T").textContent=sci(t);
+const t2=T(Math.max(0.3,dd-1),dv);
+document.getElementById("ratio").textContent=dd<=0.3?"-":"약 "+(t2/t>1e6?sci(t2/t):Math.round(t2/t).toLocaleString())+"배";
+const W=640,H=340,L=64,R=16,Tp=16,B=44,pw=W-L-R,ph=H-Tp-B;
+const lo=-45,hi=0,X=v=>L+(v-0.3)/(4.7)*pw,Y=l=>Tp+(hi-l)/(hi-lo)*ph;
+let s="";
+for(let l=lo;l<=hi;l+=15)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(l)}" y2="${Y(l)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(l)+4}" text-anchor="end" font-size="12" fill="var(--mut)">10${String(l).replace("-","⁻").replace(/\d/g,c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c])}</text>`;
+for(let v=1;v<=5;v++)s+=`<text x="${X(v)}" y="${H-22}" text-anchor="middle" font-size="12" fill="var(--mut)">${v}</text>`;
+s+=`<text x="${L+pw/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--fg)">장벽 두께 d (nm)</text>`;
+let p="";for(let v=0.3;v<=5.001;v+=0.05){const l=Math.max(lo,Math.log10(T(v,dv)));p+=(p?"L":"M")+X(v).toFixed(1)+","+Y(l).toFixed(1);}
+s+=`<path d="${p}" fill="none" stroke="var(--ac)" stroke-width="3"/>`;
+const ly=Math.max(lo,Math.log10(t));
+s+=`<line x1="${X(dd)}" x2="${X(dd)}" y1="${Tp}" y2="${Tp+ph}" stroke="var(--ac2)" stroke-dasharray="4 4"/><circle cx="${X(dd)}" cy="${Y(ly)}" r="7" fill="var(--ac2)"/>`;
+s+=`<text x="${L}" y="12" font-size="12" fill="var(--mut)">투과 확률 T (로그 눈금)</text>`;
+svg.innerHTML=s;}
+d.oninput=h.oninput=draw;draw();
+</script>
+</body>
+</html>
